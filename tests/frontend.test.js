@@ -64,7 +64,9 @@ test('V17 checkout layout, default and pack offer, consent defaults, no static t
   assert.match(html,/id="submitBtn" disabled>TIẾP TỤC ĐẶT HÀNG/);
   const addressTag=html.match(/<textarea id="address"[^>]*>/)?.[0];
   assert.ok(addressTag);assert.doesNotMatch(addressTag,/\brequired\b|\bminlength=/);
-  assert.match(html,/Địa chỉ nhận hàng \(không bắt buộc\)/);
+  assert.match(html,/<label for="address">Địa chỉ nhận hàng<\/label>/);
+  assert.match(addressTag,/placeholder="Số nhà, đường, phường\/xã, tỉnh\/thành phố"/);
+  assert.doesNotMatch(html,/Địa chỉ nhận hàng \(không bắt buộc\)/);
 
   assert.match(html,/id="confirmOrder" type="button" disabled>XÁC NHẬN ĐẶT HÀNG/);
   assert.match(html,/<div hidden aria-hidden="true"><input type="text" name="checkout_reference" tabindex="-1" autocomplete="off"/);
