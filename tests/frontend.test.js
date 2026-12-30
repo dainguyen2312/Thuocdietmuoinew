@@ -225,3 +225,15 @@ test('PestShield first screen explains residual spray and all pack choices witho
  assert.match(html,/chân tường, khe cửa hoặc khu vực gầm tủ/);
  assert.doesNotMatch(html,/xịt cách 20cm|30 phút.*sinh hoạt bình thường|bảo vệ đủ nhà/i);
 });
+
+test('PestShield original feedback photos are lazy-loaded below checkout without fabricated reviews',async()=>{
+ const html=await readFile(new URL('../public/index.html',import.meta.url),'utf8');
+ assert.ok(html.indexOf('id="order"')<html.indexOf('id="received-photos"'));
+ assert.ok(html.indexOf('id="received-photos"')<html.indexOf('id="usage"'));
+ for (const asset of ['received-bottle.webp','received-pack.webp']){
+   const blob=await readFile(new URL('../public/assets-pest/'+asset,import.meta.url));
+   assert.ok(blob.length>1000&&blob.length<60000);
+   assert.ok(html.match(new RegExp('<img src="assets-pest/'+asset+'[^>]+loading="lazy"')));
+ }
+ assert.doesNotMatch(html,/"aggregateRating"|"reviewRating"|khách đã mua/i);
+});
