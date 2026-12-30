@@ -290,3 +290,12 @@ test('Duration is attributed to the photographed front package, not an unqualifi
  assert.match(html,/Nhãn trước ghi “Bảo vệ ngôi nhà khỏi côn trùng suốt 6 tháng”/);
  assert.doesNotMatch(html,/bảo vệ 24\/7|hiệu lực tuyệt đối|an toàn tuyệt đối/i);
 });
+
+test('Hero shows household pest needs and explains residual-contact mechanism',async()=>{
+ const html=await readFile(new URL('../public/index.html',import.meta.url),'utf8');
+ const hero=html.match(/<section class="hero wrap"[\s\S]*?<\/section>/)[0];
+ assert.match(hero,/KIẾN · GIÁN · RUỒI · MUỖI QUANH NHÀ/);
+ assert.match(hero,/Khi côn trùng tiếp xúc bề mặt đã phun, chế phẩm tồn lưu có thể tiếp tục tác động/);
+ assert.match(hero,/Theo thông tin trên bao bì, thời gian bảo vệ được giới thiệu đến 6 tháng/);
+ assert.match(hero,/CHỌN CHAI ĐẶT HÀNG/);
+});
