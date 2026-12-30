@@ -1,5 +1,21 @@
+# Public search and answer crawlers; order API and operator URLs are not for indexing.
+User-agent: Googlebot
+User-agent: bingbot
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: PerplexityBot
+User-agent: Perplexity-User
+User-agent: Claude-SearchBot
+User-agent: Claude-User
+Allow: /
+Disallow: /api/
+Disallow: /*?operator=
+Disallow: /*&operator=
+
 User-agent: *
 Allow: /
 Disallow: /api/
+Disallow: /*?operator=
+Disallow: /*&operator=
 
 Sitemap: https://binhxitcontrung.com/sitemap.xml

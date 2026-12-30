@@ -197,3 +197,19 @@ test('PestShield SEO metadata and visible product facts agree; preserve honest o
   assert.equal((html.match(/<h1\b/g)||[]).length,1);
   assert.doesNotMatch(html,/chungnhan\.webp|100% thiên nhiên|hoàn toàn an toàn|bảo vệ 24\/7|hiệu lực 6 tháng/i);
 });
+
+test('AI search metadata matches website, public prices and robots restrictions',async()=>{
+ const html=await readFile(new URL('../public/index.html',import.meta.url),'utf8');
+ const schema=JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1]);
+ const product=schema['@graph'].find(x=>x['@type']==='Product');
+ const seller=schema['@graph'].find(x=>x['@type']==='OnlineStore');
+ assert.equal(seller.url,'https://binhxitcontrung.com/');
+ assert.deepEqual(product.offers.offers.map(o=>Number(o.price)),[209000, 298000, 397000]);
+ for (const o of product.offers.offers){assert.equal(o.priceCurrency,'VND');assert.equal(o.shippingDetails.shippingRate.value,0);}
+ const robots=await readFile(new URL('../public/robots.txt',import.meta.url),'utf8');
+ for (const bot of ['OAI-SearchBot','PerplexityBot','Claude-SearchBot','Googlebot','bingbot'])assert.ok(robots.includes('User-agent: '+bot));
+ assert.equal((robots.match(/Disallow: \/api\//g)||[]).length,2);
+ const sitemap=await readFile(new URL('../public/sitemap.xml',import.meta.url),'utf8');
+ assert.ok(sitemap.includes('<loc>https://binhxitcontrung.com/</loc>'));assert.ok(sitemap.includes(product.image[0]));
+ assert.equal(await readFile(new URL('../public/2d8a933a17c7917ab381ddc6b5b5c03c.txt',import.meta.url),'utf8'),'2d8a933a17c7917ab381ddc6b5b5c03c');
+});
