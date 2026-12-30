@@ -237,3 +237,14 @@ test('PestShield original feedback photos are lazy-loaded below checkout without
  }
  assert.doesNotMatch(html,/"aggregateRating"|"reviewRating"|khách đã mua/i);
 });
+
+test('Customer review excerpts show original individual ratings without fake aggregate score',async()=>{
+ const html=await readFile(new URL('../public/index.html',import.meta.url),'utf8');
+ assert.match(html,/Giao hàng nhanh, đóng gói cẩn thận/);
+ assert.match(html,/Mua về dùng thấy hiệu quả nên đặt thêm biếu hàng xóm/);
+ assert.match(html,/Giờ tự làm được, tiết kiệm hơn nhiều/);
+ assert.equal((html.match(/class="customer-review"/g)||[]).length,3);
+ assert.equal((html.match(/aria-label="5 trên 5 sao"/g)||[]).length,2);
+ assert.match(html,/aria-label="4 trên 5 sao"/);
+ assert.doesNotMatch(html,/"aggregateRating"|"reviewRating"/);
+});
