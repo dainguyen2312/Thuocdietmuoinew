@@ -155,7 +155,7 @@ test('PestShield CRO keeps exact offer, buyer protection, optional address and e
  const css=await readFile(new URL('../public/style.css',import.meta.url),'utf8');
  assert.match(html,/2 chai 298\.000đ/);
  assert.match(html,/Tiết kiệm 120\.000đ/);
- assert.match(html,/Kiến, gián, ruồi, muỗi quanh nhà<\/h2><p class="section-lead">Góc tủ/);
+ assert.match(html,/Kiến, gián, ruồi, muỗi quanh nhà<\/h2><p class="section-lead">Kiến đi thành hàng/);
  assert.match(html,/trả ngay cho nhân viên giao hàng, không mất phí/);
  assert.match(html,/Ảnh minh họa gói 2 chai · 298\.000đ/);
  assert.ok(html.indexOf('id="order"')<html.indexOf('id="usage"'));
@@ -212,4 +212,16 @@ test('AI search metadata matches website, public prices and robots restrictions'
  const sitemap=await readFile(new URL('../public/sitemap.xml',import.meta.url),'utf8');
  assert.ok(sitemap.includes('<loc>https://binhxitcontrung.com/</loc>'));assert.ok(sitemap.includes(product.image[0]));
  assert.equal(await readFile(new URL('../public/2d8a933a17c7917ab381ddc6b5b5c03c.txt',import.meta.url),'utf8'),'2d8a933a17c7917ab381ddc6b5b5c03c');
+});
+
+test('PestShield first screen explains residual spray and all pack choices without unverified coverage',async()=>{
+ const html=await readFile(new URL('../public/index.html',import.meta.url),'utf8');
+ assert.match(html,/Phun tồn lưu, không phải đuổi theo từng con/);
+ assert.match(html,/Nhà nhỏ · Căn hộ/);
+ assert.match(html,/Nhà phố, nhiều phòng hoặc mua dự phòng/);
+ assert.match(html,/Nhà rộng · Nhiều tầng/);
+ assert.match(html,/name="pack" value="2" checked/);
+ assert.match(html,/Tiết kiệm 230\.000đ so với mua lẻ/);
+ assert.match(html,/chân tường, khe cửa hoặc khu vực gầm tủ/);
+ assert.doesNotMatch(html,/xịt cách 20cm|30 phút.*sinh hoạt bình thường|bảo vệ đủ nhà/i);
 });
