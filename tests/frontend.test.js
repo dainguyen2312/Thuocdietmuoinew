@@ -248,3 +248,14 @@ test('Customer review excerpts show original individual ratings without fake agg
  assert.match(html,/aria-label="4 trên 5 sao"/);
  assert.doesNotMatch(html,/"aggregateRating"|"reviewRating"/);
 });
+
+test('Original customer review avatars are optimized and paired with names',async()=>{
+ const html=await readFile(new URL('../public/index.html',import.meta.url),'utf8');
+ const pairs=[['review-avatar-tuan.webp','Anh Tuấn'],['review-avatar-mai.webp','Cô Mai'],['review-avatar-thanh.webp','Chú Thành']];
+ for(const [asset,name] of pairs){
+    const bytes=await readFile(new URL('../public/assets-pest/'+asset,import.meta.url));
+    assert.ok(bytes.length>1000&&bytes.length<12000);
+    const card=[...html.matchAll(/<article class="customer-review">[\s\S]*?<\/article>/g)].map(x=>x[0]).find(x=>x.includes('src="assets-pest/'+asset+'"')&&x.includes('loading="lazy"'));
+    assert.ok(card&&card.includes('<strong>'+name+'</strong>'));
+ }
+});
