@@ -259,3 +259,17 @@ test('Original customer review avatars are optimized and paired with names',asyn
     assert.ok(card&&card.includes('<strong>'+name+'</strong>'));
  }
 });
+
+test('Illustrated usage timeline stays below checkout, includes three steps and lazy original image',async()=>{
+ const html=await readFile(new URL('../public/index.html',import.meta.url),'utf8');
+ const use=html.match(/<section class="usage wrap" id="usage"[\s\S]*?<\/section>/)[0];
+ assert.equal((use.match(/class="step-number"/g)||[]).length,3);
+ assert.match(use,/Xác định điểm xịt/);
+ assert.match(use,/Xịt đều vào điểm cần xử lý/);
+ assert.match(use,/Để khô và thông thoáng/);
+ assert.match(use,/usage-home.webp" width="1024" height="1024" loading="lazy"/);
+ assert.match(use,/href="#order">ĐẶT MUA NGAY/);
+ assert.doesNotMatch(use,/20cm|30 phút|5 phút|6 tháng/i);
+ const img=await readFile(new URL('../public/assets-pest/usage-home.webp',import.meta.url));
+ assert.ok(img.length<80000);
+});
