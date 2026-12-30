@@ -376,9 +376,6 @@ confirmBtn.addEventListener('click',async()=>{
 });
 $('#closeReceipt').addEventListener('click',()=>dialog.close());
 dialog.addEventListener('close',()=>{for(const id of ['receiptName','receiptPhone','receiptAddress','receiptPack','receiptTotal'])$('#'+id).textContent='';});
-const photoDialog=$('#photoDialog');
-$('#zoomPackage').addEventListener('click',()=>{photoDialog.showModal();const im=$('#zoomImage');if(im.dataset.fullSrc)im.src=im.dataset.fullSrc;});
-$('#closePhoto').addEventListener('click',()=>photoDialog.close());
 const sticky=$('#sticky');
 if('IntersectionObserver' in window){let heroVisible=true,orderVisible=false;const refresh=()=>sticky.classList.toggle('hidden',heroVisible||orderVisible);new IntersectionObserver(entries=>{heroVisible=entries[0].isIntersecting;refresh()},{threshold:0.1}).observe($('.hero-btn'));new IntersectionObserver(entries=>{orderVisible=entries[0].isIntersecting;refresh()},{threshold:0}).observe($('#order'));}
 const initialRadio=radios.find(r=>r.value===advertisedPack);
@@ -390,7 +387,7 @@ if(initialRadio){
   if(pack!==1){
     $('#heroPack').textContent='Gói '+pack+' chai';
     $('#heroAmount').textContent=fmt(prices[pack]);
-    $('#heroValue').innerHTML=pack===2?'<strong>Thêm 89.000đ, được thêm 1 chai</strong> so với gói 1 chai':'<strong>Gói 3 chai PestShield</strong> · Miễn phí giao hàng';
+    $('#heroValue').innerHTML=pack===2?'<strong>Tiết kiệm 120.000đ</strong> so với mua 2 chai lẻ':'<strong>Gói 3 chai PestShield</strong> · Miễn phí giao hàng';
     $('#stickyPack').textContent='Gói '+pack+' chai';
     $('#stickyPrice').textContent=fmt(prices[pack]);
   }

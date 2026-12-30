@@ -147,3 +147,16 @@ test('operator UI gated to test mode, real checkout draft then confirm only',asy
  const draftCode=js.split('async function createDraft')[1].split('async function prepareChallenge')[0];
  assert.doesNotMatch(draftCode,/emitOrderSuccess|finish\(/);
 });
+
+test('PestShield CRO keeps exact offer, buyer protection, optional address and early mobile CTA',async()=>{
+ const html=await readFile(new URL('../public/index.html',import.meta.url),'utf8');
+ const css=await readFile(new URL('../public/style.css',import.meta.url),'utf8');
+ assert.match(html,/2 chai 298\.000đ/);
+ assert.match(html,/Tiết kiệm 120\.000đ/);
+ assert.match(html,/Muỗi, gián, kiến, ruồi<\/h2><p class="section-lead">Đối chiếu loại côn trùng/);
+ assert.match(html,/trả ngay cho nhân viên giao hàng, không mất phí/);
+ assert.match(html,/Ảnh minh họa gói 2 chai · 298\.000đ/);
+ assert.ok(html.indexOf('id="order"')<html.indexOf('id="usage"'));
+ assert.ok(css.lastIndexOf('.hero-btn{grid-row:5}')>css.lastIndexOf('.hero-btn{grid-row:6}'));
+ assert.doesNotMatch(html,/id="zoomPackage"|id="photoDialog"/);
+});
