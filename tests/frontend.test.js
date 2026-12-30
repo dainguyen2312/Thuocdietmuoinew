@@ -188,7 +188,7 @@ test('PestShield SEO metadata and visible product facts agree; preserve honest o
   const product=schema['@graph'].find(x=>x['@type']==='Product');
   assert.equal(page.name,title);
   assert.equal(page.description,meta);
-  assert.match(title,/Bình xịt côn trùng tồn lưu PestShield 500ml/);
+  assert.equal(title,"Bình Xịt Côn Trùng PestShield – Ruồi, Muỗi, Kiến, Gián Tại Nhà");
   assert.match(html,/Kiến, gián, ruồi, muỗi quanh nhà/);
   assert.equal(product.offers.lowPrice,'209000');
   assert.equal(product.offers.highPrice,'397000');
