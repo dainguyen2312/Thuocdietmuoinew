@@ -283,3 +283,10 @@ test('CTA labels use chai and buying-size guidance without making a coverage gua
  assert.match(html,/Gợi ý chọn số chai theo diện tích nhà và số vị trí cần xử lý/);
  assert.match(html,/Sinh hoạt lại sau thời gian chờ theo hướng dẫn trên chai/);
 });
+
+test('Duration is attributed to the photographed front package, not an unqualified 24-hour efficacy claim',async()=>{
+ const html=await readFile(new URL('../public/index.html',import.meta.url),'utf8');
+ assert.match(html,/Theo thông tin trên bao bì, thời gian bảo vệ được giới thiệu đến 6 tháng/);
+ assert.match(html,/Nhãn trước ghi “Bảo vệ ngôi nhà khỏi côn trùng suốt 6 tháng”/);
+ assert.doesNotMatch(html,/bảo vệ 24\/7|hiệu lực tuyệt đối|an toàn tuyệt đối/i);
+});
