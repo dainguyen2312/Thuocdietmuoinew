@@ -160,3 +160,19 @@ test('PestShield CRO keeps exact offer, buyer protection, optional address and e
  assert.ok(css.lastIndexOf('.hero-btn{grid-row:5}')>css.lastIndexOf('.hero-btn{grid-row:6}'));
  assert.doesNotMatch(html,/id="zoomPackage"|id="photoDialog"/);
 });
+
+test('PestShield public policies and contact match new website, no old email or visible test status',async()=>{
+ for(const path of ['index.html','bao-mat.html','dieu-khoan.html','doi-tra.html','van-chuyen.html']){
+   const html=await readFile(new URL('../public/'+path,import.meta.url),'utf8');
+   assert.doesNotMatch(html,/thuocxitmuoi\.com|thuocdietmoinhatban\.com|Samurai/i,path);
+   assert.match(html,/mailto:lienhe@binhxitcontrung\.com/,path);
+   assert.match(html,/<span class="footer-phone">0819 838 068<\/span>/,path);
+   assert.doesNotMatch(html,/href="tel:/,path);
+   assert.match(html,/https:\/\/binhxitcontrung\.com\//,path);
+   for(const policy of ['bao-mat.html','dieu-khoan.html','doi-tra.html','van-chuyen.html'])assert.ok(html.includes('href="'+policy+'"'),path+' '+policy);
+ }
+ const html=await readFile(new URL('../public/index.html',import.meta.url),'utf8');
+ assert.match(html,/id="stageFormNotice" hidden/);
+ assert.match(html,/id="stageReviewNotice" hidden/);
+ assert.match(html,/id="operatorPanel"[^>]*hidden/);
+});
