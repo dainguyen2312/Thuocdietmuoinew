@@ -217,9 +217,9 @@ test('AI search metadata matches website, public prices and robots restrictions'
 test('PestShield first screen explains residual spray and all pack choices without unverified coverage',async()=>{
  const html=await readFile(new URL('../public/index.html',import.meta.url),'utf8');
  assert.match(html,/Phun tồn lưu, không phải đuổi theo từng con/);
- assert.match(html,/Nhà nhỏ · Căn hộ/);
- assert.match(html,/Nhà phố, nhiều phòng hoặc mua dự phòng/);
- assert.match(html,/Nhà rộng · Nhiều tầng/);
+ assert.match(html,/Nhà nhỏ dưới 50m²/);
+ assert.match(html,/Nhà khoảng 100m² trở lên, nhiều phòng/);
+ assert.match(html,/Nhà rộng hơn · Nhiều tầng/);
  assert.match(html,/name="pack" value="2" checked/);
  assert.match(html,/Tiết kiệm 230\.000đ so với mua lẻ/);
  assert.match(html,/chân tường, khe cửa hoặc khu vực gầm tủ/);
@@ -268,8 +268,18 @@ test('Illustrated usage timeline stays below checkout, includes three steps and 
  assert.match(use,/Xịt đều vào điểm cần xử lý/);
  assert.match(use,/Để khô và thông thoáng/);
  assert.match(use,/usage-home.webp" width="1024" height="1024" loading="lazy"/);
- assert.match(use,/href="#order">ĐẶT MUA NGAY/);
+ assert.match(use,/href="#order">CHỌN CHAI ĐẶT HÀNG/);
  assert.doesNotMatch(use,/20cm|30 phút|5 phút|6 tháng/i);
  const img=await readFile(new URL('../public/assets-pest/usage-home.webp',import.meta.url));
  assert.ok(img.length<80000);
+});
+
+test('CTA labels use chai and buying-size guidance without making a coverage guarantee',async()=>{
+ const html=await readFile(new URL('../public/index.html',import.meta.url),'utf8');
+ assert.equal((html.match(/CHỌN CHAI ĐẶT HÀNG/g)||[]).length,4);
+ assert.doesNotMatch(html,/CHỌN GÓI ĐẶT HÀNG/);
+ assert.match(html,/Nhà nhỏ dưới 50m²/);
+ assert.match(html,/Nhà khoảng 100m² trở lên/);
+ assert.match(html,/Gợi ý chọn số chai theo diện tích nhà và số vị trí cần xử lý/);
+ assert.match(html,/Sinh hoạt lại sau thời gian chờ theo hướng dẫn trên chai/);
 });
