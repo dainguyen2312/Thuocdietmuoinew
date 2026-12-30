@@ -155,7 +155,7 @@ test('PestShield CRO keeps exact offer, buyer protection, optional address and e
  const css=await readFile(new URL('../public/style.css',import.meta.url),'utf8');
  assert.match(html,/2 chai 298\.000đ/);
  assert.match(html,/Tiết kiệm 120\.000đ/);
- assert.match(html,/Muỗi, gián, kiến, ruồi<\/h2><p class="section-lead">Đối chiếu loại côn trùng/);
+ assert.match(html,/Kiến, gián, ruồi, muỗi quanh nhà<\/h2><p class="section-lead">Góc tủ/);
  assert.match(html,/trả ngay cho nhân viên giao hàng, không mất phí/);
  assert.match(html,/Ảnh minh họa gói 2 chai · 298\.000đ/);
  assert.ok(html.indexOf('id="order"')<html.indexOf('id="usage"'));
@@ -177,4 +177,23 @@ test('PestShield public policies and contact match new website, no old email or 
  assert.match(html,/id="stageFormNotice" hidden/);
  assert.match(html,/id="stageReviewNotice" hidden/);
  assert.match(html,/id="operatorPanel"[^>]*hidden/);
+});
+
+test('PestShield SEO metadata and visible product facts agree; preserve honest offer',async()=>{
+  const html=await readFile(new URL('../public/index.html',import.meta.url),'utf8');
+  const title=html.match(/<title>([^<]+)<\/title>/)?.[1];
+  const meta=html.match(/<meta name="description" content="([^"]+)"/)?.[1];
+  const schema=JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1]);
+  const page=schema['@graph'].find(x=>x['@type']==='WebPage');
+  const product=schema['@graph'].find(x=>x['@type']==='Product');
+  assert.equal(page.name,title);
+  assert.equal(page.description,meta);
+  assert.match(title,/Bình xịt côn trùng tồn lưu PestShield 500ml/);
+  assert.match(html,/Kiến, gián, ruồi, muỗi quanh nhà/);
+  assert.equal(product.offers.lowPrice,'209000');
+  assert.equal(product.offers.highPrice,'397000');
+  assert.equal(product.offers.offerCount,3);
+  assert.match(html,/<link rel="canonical" href="https:\/\/binhxitcontrung\.com\/"\s*>/);
+  assert.equal((html.match(/<h1\b/g)||[]).length,1);
+  assert.doesNotMatch(html,/chungnhan\.webp|100% thiên nhiên|hoàn toàn an toàn|bảo vệ 24\/7|hiệu lực 6 tháng/i);
 });
