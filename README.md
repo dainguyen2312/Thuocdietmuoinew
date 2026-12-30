@@ -1,20 +1,4 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
-</div>
-
-# Run and deploy your AI Studio app
-
-This contains everything you need to run your app locally.
-
-View your app in AI Studio: https://ai.studio/apps/d30aede2-ff12-4d6d-b8e5-2a4da3d00905
-
-## Run Locally
-
-**Prerequisites:**  Node.js
-
-
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+# PestShield B — binhxitcontrung.com
+Independent Cloudflare Pages branch for the PestShield 500ml spray. Catalog source: thuocxitmuoi.com old repo, main commit 6037098e9276739c54ecb1a69b97fb593541a292. 1/2/3 bottles 209/298/397k VND, all delivery free, default 2. Product image and logo from old site, illustrative two-pack image.
+Build: npm test && npm run check && npm run build (dist). Bind a fresh D1 DB as DB and apply migrations 0001–0007 exactly once. Production hostname binhxitcontrung.com. Order mode disabled until real bindings verified. New Turnstile on exact host, action pestshield_order, unique ORDER_CONFIRM_SECRET, copy only old spray POS API/shop/warehouse and Telegram bot/chat to protected secret bindings; no Samurai shop/Telegram/Ads. Checkout shows review immediately while status17 order is prepared, final user confirm transitions same POS order to status1, Telegram name/phone, Ads only after accepted. Address optional; null shipping fields and call-confirmation note if missing. No carrier dispatch. Rate cap 3 drafts/phone/10min, UUID replay and Turnstile. 
+Google Ads direct pair from old public purchase GTM: AW-11539899883/QPZ5CPme86MaEOvL0_4q; GA4 G-CNLZVR41XD with analytics consent. Verify action in account before treating attribution as proven; do not import old GTM or raw phone. Anonymous D1 funnel daily, each page event once, 5000 cap, no PII/session ID, opt-out respected; confirm_click not Ads conversion. No fake conversions. Test operator only explicit guarded test mode, disabled production previews.

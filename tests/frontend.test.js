@@ -1,0 +1,149 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {webcrypto} from 'node:crypto';
+import {captureAttribution,readConfig,pendingOrderId,forgetOrder,acceptResult,acceptDraftResult,orderFingerprint,getDraft,saveDraft,clearDraft,getInitialAttempt,saveInitialAttempt,clearInitialAttempt,emitOrderSuccess,getMeasurementConsent,setMeasurementConsent} from '../public/order-client.js';
+const legacyConfig={mode:'live',sitekey:'valid',gtmEnabled:true,trackingMode:'gtm'};
+const directConfig={mode:'live',sitekey:'valid',gtmEnabled:true,trackingMode:'direct',adsId:'AW-11539899883',adsLabel:'QPZ5CPme86MaEOvL0_4q',ga4Id:'G-CNLZVR41XD'};
+const memoryStorage=()=>{const data=new Map();return {data,getItem:k=>data.get(k)||null,setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)}};
+test('GTM never enabled in disabled/test/malformed mode',()=>{
+  assert.deepEqual(readConfig({mode:'test',sitekey:'unsafe',gtmEnabled:true}),{mode:'test',sitekey:'',gtmEnabled:false,trackingMode:null});
+  for(const config of [{},{mode:'live',gtmEnabled:true},{mode:'live',sitekey:'',gtmEnabled:true},null]){
+    assert.equal(readConfig(config).gtmEnabled,false);assert.equal(readConfig(config).mode,'disabled');
+  }
+  assert.equal(readConfig({mode:'live',sitekey:'valid',gtmEnabled:true}).gtmEnabled,false);
+  assert.equal(readConfig(legacyConfig).gtmEnabled,false);
+  assert.deepEqual(readConfig(directConfig),directConfig);
+  assert.equal(readConfig({...directConfig,adsId:'AW-927140666'}).gtmEnabled,false);
+  assert.equal(readConfig({...directConfig,ga4Id:'G-OTHER'}).gtmEnabled,false);
+});
+test('session attribution persists without combining separate tagged campaigns or collecting other parameters',()=>{
+  const storage=memoryStorage();
+  assert.deepEqual(captureAttribution('?utm_source=google&gclid=click1&phone=0912345678&goi=1',storage),{utm_source:'google',gclid:'click1'});
+  assert.deepEqual(captureAttribution('',storage),{utm_source:'google',gclid:'click1'});
+  assert.deepEqual(captureAttribution('?utm_source=fb&utm_campaign=other',storage),{utm_source:'fb',utm_campaign:'other'});
+  assert.deepEqual(captureAttribution('?gclid=click2',storage,{optOut:true}),{});
+  assert.deepEqual(captureAttribution('',storage),{});
+});
+test('pending ID survives matching retries with no PII stored; changed order distinct',async()=>{
+  const storage=memoryStorage();
+  const order={name:'Sample name',phone:'0900000000',address:'Sample address',pack:2,attribution:{utm_source:'google'}};
+  const first=await pendingOrderId(order,storage,webcrypto);
+  assert.match(first,/^[a-f0-9-]{36}$/);
+  assert.equal(await pendingOrderId(order,storage,webcrypto),first);
+  const changed=await pendingOrderId({...order,pack:1},storage,webcrypto);
+  assert.notEqual(changed,first);
+  assert.equal(await pendingOrderId(order,storage,webcrypto),first);
+  assert.doesNotMatch(JSON.stringify([...storage.data.values()]),/Sample name|Sample address|0900000000/);
+  forgetOrder(first,storage);
+  assert.notEqual(await pendingOrderId(order,storage,webcrypto),first);
+});
+test('pending or malformed response cannot become success; accepted result checked against actual order',()=>{
+  const accepted={ok:true,state:'pos_accepted',orderId:123,transactionId:'TX-123',pack:2,total:298000,adsEligible:true};
+  assert.deepEqual(acceptResult(accepted,2),{orderId:'123',transactionId:'TX-123',pack:2,total:298000,adsEligible:true});
+  for(const result of [{...accepted,state:'pending_pos'},{...accepted,orderId:''},{...accepted,transactionId:''},{...accepted,total:209000},{...accepted,pack:1},{...accepted,ok:false},null]){
+    assert.equal(acceptResult(result,2),null);
+  }
+});
+test('only one eligible live event per transaction; no PII or test event',()=>{
+  const accepted={orderId:'123',transactionId:'TX-unique',pack:1,total:209000,adsEligible:true};
+  const dataLayer=[],storage=memoryStorage();
+  assert.equal(emitOrderSuccess(accepted,{enabled:false,dataLayer,storage,config:legacyConfig}),false);
+  assert.equal(emitOrderSuccess({...accepted,adsEligible:false},{enabled:true,dataLayer,storage,config:legacyConfig}),false);
+  assert.equal(emitOrderSuccess(accepted,{enabled:true,dataLayer,storage,config:legacyConfig}),false);
+  assert.equal(emitOrderSuccess(accepted,{enabled:true,dataLayer,storage,config:legacyConfig}),false);
+  assert.deepEqual(dataLayer,[]);
+});
+test('V17 checkout layout, default and pack offer, consent defaults, no static tracking tag or test submission',async()=>{
+  const html=await readFile(new URL('../public/index.html',import.meta.url),'utf8');
+  const js=await readFile(new URL('../public/app.js',import.meta.url),'utf8');
+  assert.match(html,/name="pack" value="2" checked/);
+  assert.match(html,/id="heroAmount">209\.000đ/);
+  assert.match(html,/id="total">298\.000đ/);
+  assert.match(html,/id="submitBtn" disabled/);
+  assert.match(html,/id="submitBtn" disabled>TIẾP TỤC ĐẶT HÀNG/);
+  const addressTag=html.match(/<textarea id="address"[^>]*>/)?.[0];
+  assert.ok(addressTag);assert.doesNotMatch(addressTag,/\brequired\b|\bminlength=/);
+  assert.match(html,/Địa chỉ nhận hàng \(không bắt buộc\)/);
+
+  assert.match(html,/id="confirmOrder" type="button" disabled>XÁC NHẬN ĐẶT HÀNG/);
+  assert.match(html,/<div hidden aria-hidden="true"><input type="text" name="checkout_reference" tabindex="-1" autocomplete="off"/);
+  assert.match(html,/Nhân viên sẽ gọi tư vấn và xác nhận đơn trong vòng 24 giờ/);
+  assert.doesNotMatch(html,/Không cần tạo tài khoản hay nhập thông tin thẻ/);
+  assert.match(js,/appearance:'interaction-only'/);
+  assert.doesNotMatch(html,/googletagmanager\.com|X-PestShield-Test/);
+  assert.match(js,/config\.mode!=='live'\|\|!config\.gtmEnabled\|\|trackingOptOut/);
+  assert.doesNotMatch(js,/GTM-NXJS5BGR|GTM-5Q2396HW/);
+  assert.match(js,/ad_user_data:'denied'/);
+  assert.match(js,/acceptResult\(raw,data\.pack\)/);
+  assert.match(js,/acceptDraftResult\(raw,data\.pack\)/);
+  assert.match(js,/isOperator\(\)\?\{[^}]*X-PestShield-Test/);
+  assert.doesNotMatch(js,/\buser_data\s*:/);
+});
+
+test('measurement consent persists only explicit preference; GPC/DNT override',()=>{
+  const storage=memoryStorage();
+  assert.equal(getMeasurementConsent(storage),'unset');
+  assert.equal(setMeasurementConsent(storage,'granted'),'granted');
+  assert.equal(getMeasurementConsent(storage),'granted');
+  assert.equal(getMeasurementConsent(storage,true),'denied');
+  assert.equal(setMeasurementConsent(storage,'granted',true),'denied');
+  assert.equal(getMeasurementConsent(storage),'denied');
+  assert.equal(setMeasurementConsent(storage,'denied'),'denied');
+});
+
+test('direct mode sends one selected AW conversion and separate GA4 diagnostic, never legacy dataLayer event',()=>{
+  const result={orderId:'123',transactionId:'TX-direct-unique',pack:2,total:298000,adsEligible:true};
+  const dataLayer=[],calls=[],storage=memoryStorage(),gtag=(...args)=>calls.push(args);
+  const config=directConfig;
+  const params={enabled:true,dataLayer,storage,config,gtag};
+  assert.equal(emitOrderSuccess(result,{...params,enabled:false}),false);
+  assert.equal(emitOrderSuccess(result,{...params,config:{...config,adsLabel:'invalid'}}),false);
+  assert.equal(emitOrderSuccess({...result,adsEligible:false},params),false);
+  assert.equal(emitOrderSuccess(result,params),true);
+  assert.equal(emitOrderSuccess(result,params),false);
+  assert.deepEqual(dataLayer,[]);
+  assert.deepEqual(calls,[
+    ['event','conversion',{send_to:'AW-11539899883/QPZ5CPme86MaEOvL0_4q',value:298000,currency:'VND',transaction_id:'TX-direct-unique'}],
+    ['event','order_success',{send_to:'G-CNLZVR41XD',order_status:'success',transaction_id:'TX-direct-unique',value:298000,currency:'VND',pack:2}]
+  ]);
+});
+
+test('initial stage must return awaiting confirmation, capability and no Ads eligibility',()=>{
+ const raw={ok:true,state:'awaiting_confirmation',orderId:'123',transactionId:'PEST-AB-1',pack:2,total:298000,confirmationToken:'a'.repeat(64),adsEligible:false};
+ assert.deepEqual(acceptDraftResult(raw,2),{orderId:'123',transactionId:'PEST-AB-1',confirmationToken:'a'.repeat(64)});
+ for(const x of [{...raw,adsEligible:true},{...raw,state:'pos_accepted'},{...raw,total:209000},{...raw,confirmationToken:''},{...raw,pack:1},null]){
+   assert.equal(acceptDraftResult(x,2),null);
+ }
+ assert.equal(acceptResult(raw,2),null);
+});
+test('draft allows edit persistence with capability/id only; no raw customer information',async()=>{
+ const storage=memoryStorage();
+ const order={name:'Sample customer',phone:'0900000000',address:'Sample address',pack:2,attribution:{gclid:'x'}};
+ const fingerprint=await orderFingerprint(order,webcrypto);
+ assert.equal(await orderFingerprint({...order,attribution:{}},webcrypto),fingerprint);
+ const changed=await orderFingerprint({...order,address:'Edited address',pack:1},webcrypto);
+ assert.notEqual(changed,fingerprint);
+ const initial=saveInitialAttempt({submissionId:'UUID-initial',fingerprint,rawOrder:order},storage);
+ assert.deepEqual(getInitialAttempt(storage),{submissionId:'UUID-initial',fingerprint});
+ clearInitialAttempt(storage);assert.equal(getInitialAttempt(storage),null);
+ let draft=saveDraft({...initial,confirmationToken:'a'.repeat(64),confirming:false,rawOrder:order},storage);
+ draft=saveDraft({...draft,fingerprint:changed,confirming:true},storage);
+ assert.deepEqual(getDraft(storage),{submissionId:'UUID-initial',confirmationToken:'a'.repeat(64),fingerprint:changed,confirming:true});
+ assert.doesNotMatch(JSON.stringify([...storage.data.values()]),/Sample customer|Sample address|0900000000|Edited address/);
+ clearDraft(storage);assert.equal(getDraft(storage),null);
+});
+test('operator UI gated to test mode, real checkout draft then confirm only',async()=>{
+ const html=await readFile(new URL('../public/index.html',import.meta.url),'utf8');
+ const js=await readFile(new URL('../public/app.js',import.meta.url),'utf8');
+ assert.match(html,/id="operatorPanel"[^>]*hidden/);
+ assert.match(html,/id="operatorPassword" type="password"/);
+ assert.match(js,/config\.mode==='test'\&\&operatorRequested\&\&!!operatorSecret/);
+ assert.match(js,/password\.value='';id\.value=''/);
+ assert.match(js,/fetchTimed\('\/api\/order',/);
+ assert.match(js,/fetchTimed\('\/api\/order\/confirm',/);
+ assert.match(js,/submissionId:draft\.submissionId,confirmationToken:draft\.confirmationToken/);
+ assert.match(js,/if\(isOperator\(\)\)\{await createDraft/);
+ const draftCode=js.split('async function createDraft')[1].split('async function prepareChallenge')[0];
+ assert.doesNotMatch(draftCode,/emitOrderSuccess|finish\(/);
+});

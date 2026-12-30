@@ -1,59 +1,31 @@
-# =====================================================
-# Cloudflare Pages – Security + Performance Headers
-# =====================================================
-
-# Default: tất cả routes
-/*
-  # Security
-  X-Content-Type-Options: nosniff
-  X-Frame-Options: SAMEORIGIN
-  X-XSS-Protection: 1; mode=block
-  Referrer-Policy: no-referrer-when-downgrade
-  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
-  Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
-
-  # SEO: Cho phép tất cả bot crawl
-  X-Robots-Tag: index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1
-
-  # Performance
-  Cache-Control: public, max-age=3600, must-revalidate
-
-# Vite build output – immutable assets (hash in filename)
-/assets/*
+/assets-pest/*
   Cache-Control: public, max-age=31536000, immutable
+/*
   X-Content-Type-Options: nosniff
-
-# Ảnh – cache 1 ngày + stale-while-revalidate
-/*.jpg
-  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
-/*.jpeg
-  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
-/*.png
-  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
-/*.webp
-  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
-/*.svg
-  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
-
-# HTML – luôn revalidate để content mới nhất
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: SAMEORIGIN
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+/index.html
+  Cache-Control: no-cache
+/style.css
+  Cache-Control: no-cache
+/app.js
+  Cache-Control: no-cache
+/policy.js
+  Cache-Control: no-cache
 /*.html
-  Cache-Control: public, max-age=0, must-revalidate
-  Content-Type: text/html; charset=utf-8
-  X-Robots-Tag: index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1
+  Cache-Control: no-cache
 
-# robots.txt + sitemap – bot truy cập tự do
-/robots.txt
-  Cache-Control: public, max-age=86400
+/order-client.js
+  Cache-Control: no-cache
+# Prevent indexing of the Pages origin; only the custom production domain is public for SEO.
+https://binhxitcontrung-ab.pages.dev/*
   X-Robots-Tag: noindex
-
+https://:preview.binhxitcontrung-ab.pages.dev/*
+  X-Robots-Tag: noindex
+/robots.txt
+  Content-Type: text/plain; charset=utf-8
+  Cache-Control: no-cache
 /sitemap.xml
-  Cache-Control: public, max-age=86400
   Content-Type: application/xml; charset=utf-8
-
-# API – không cache, không index, CORS giới hạn
-/api/*
-  Cache-Control: no-store, no-cache
-  X-Robots-Tag: noindex, nofollow
-  Access-Control-Allow-Origin: https://thuocxitmuoi.com
-  Access-Control-Allow-Methods: POST, OPTIONS
-  Access-Control-Allow-Headers: Content-Type
+  Cache-Control: no-cache

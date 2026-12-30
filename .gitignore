@@ -1,9 +1,9 @@
-node_modules/
-build/
-dist/
-.claude/worktrees/
-coverage/
-.DS_Store
-*.log
-.env*
+.dev.vars
+.dev.vars.*
+.env
+.env.*
 !.env.example
+node_modules/
+.wrangler/
+.DS_Store
+dist/
